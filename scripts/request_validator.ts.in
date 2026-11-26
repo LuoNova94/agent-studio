@@ -1,0 +1,77 @@
+// Generated from agent_platform/request_schema.py; regenerate with generate:requests.
+// Contract SHA-256: __HASH__
+__TYPES__
+const requestDocument: any = __DOCUMENT__
+export const requestSchemaHash = '__HASH__'
+export type RequestSurface = 'ipc' | 'gateway' | 'delivery'
+
+function schemaMatches(schema: any, value: unknown, depth = 0): boolean {
+  if (depth > 32) return false
+  if (schema.$ref) return schemaMatches(requestDocument.$defs[schema.$ref.split('/').at(-1)], value, depth + 1)
+  if (schema.oneOf) return schema.oneOf.filter((item: unknown) => schemaMatches(item, value, depth + 1)).length === 1
+  if (schema.type === 'object') {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+    const prototype = Object.getPrototypeOf(value)
+    if (prototype !== Object.prototype && prototype !== null) return false
+    const input = value as Record<string, unknown>
+    if (Reflect.ownKeys(input).length > (schema.maxProperties ?? Number.MAX_SAFE_INTEGER)) return false
+    return schema.required.every((key: string) => Object.hasOwn(input, key) && input[key] !== undefined) &&
+      Reflect.ownKeys(input).every(key => {
+        if (typeof key !== 'string' || schema.propertyNames && !schemaMatches(schema.propertyNames, key, depth + 1)) return false
+        const field = Object.hasOwn(schema.properties, key) ? schema.properties[key] : schema.additionalProperties
+        return field !== false && (input[key] === undefined && !schema.required.includes(key) || schemaMatches(field, input[key], depth + 1))
+      })
+  }
+  if (schema.type === 'array') {
+    if (!Array.isArray(value) || value.length < schema.minItems || value.length > schema.maxItems) return false
+    for (let index = 0; index < value.length; index++) if (!schemaMatches(schema.items, value[index], depth + 1)) return false
+    return true
+  }
+  if (schema.type === 'string') {
+    if (typeof value !== 'string') return false
+    const chars = Array.from(value)
+    if (chars.length < (schema.minLength ?? 0) || chars.length > (schema.maxLength ?? 1000000) ||
+      chars.some(char => char.codePointAt(0)! >= 0xd800 && char.codePointAt(0)! <= 0xdfff)) return false
+    if (schema.pattern) { const match = new RegExp(schema.pattern, 'u').exec(value); if (!match || match[0] !== value) return false }
+    return !schema.enum || schema.enum.includes(value)
+  }
+  if (schema.type === 'number' || schema.type === 'integer') return typeof value === 'number' && Number.isFinite(value) &&
+    (schema.type !== 'integer' || Number.isInteger(value)) && value >= schema.minimum && value <= schema.maximum
+  if (schema.type === 'boolean') return typeof value === 'boolean' && (!Object.hasOwn(schema, 'const') || schema.const === value)
+  if (schema.type === 'null') return value === null
+  throw new Error('Unsupported request schema type')
+}
+
+export function validateRequest(surface: RequestSurface, method: string, input: unknown): void {
+  const requests = requestDocument['x-requests'][surface]
+  if (typeof method !== 'string' || !Object.hasOwn(requests, method)) throw Object.assign(new Error('未开放此应用命令'), { code: 'UNKNOWN_COMMAND' })
+  if (!schemaMatches(requests[method], input)) throw Object.assign(new Error('请求字段、类型或范围无效'), { code: 'VALIDATION_ERROR' })
+}
+
+function boundValues(value: any, path: string): unknown[] {
+  if (value === null) return []
+  if (path.startsWith('[]')) return value.flatMap((item: unknown) => boundValues(item, path.slice(3)))
+  const [name, ...rest] = path.split('.')
+  if (name.endsWith('[]')) return value[name.slice(0, -2)].flatMap((item: unknown) => boundValues(item, rest.join('.')))
+  return rest.length ? boundValues(value[name], rest.join('.')) : [value[name]]
+}
+
+export function validateResponse(surface: RequestSurface, method: string, value: unknown, request?: Record<string, any>): void {
+  const schemas = requestDocument['x-responses'][surface]
+  if (!Object.hasOwn(schemas, method) || !schemaMatches(schemas[method], value)) throw Object.assign(new Error('本地服务返回的数据不符合契约，原任务与记录已保留'), { code: 'PROTOCOL_ERROR' })
+  for (const [path, key] of Object.entries(requestDocument['x-bindings'][surface][method] ?? {})) {
+    const submitted = request?.[key as string]
+    const expected = typeof submitted === 'string' ? submitted.trim() : submitted ?? null
+    const bindNull = requestDocument['x-null-bindings']?.[surface]?.[method]?.includes(path)
+    if (request && (expected !== null || bindNull) && boundValues(value, path).some(item => item !== expected)) throw Object.assign(new Error('本地响应不属于当前请求，原任务与记录已保留'), { code: 'PROTOCOL_ERROR' })
+  }
+}
+
+export function validateEnvelope(surface: 'ipc' | 'gateway', method: string, value: unknown): void {
+  const schemas = requestDocument['x-envelopes'][surface]
+  if (!Object.hasOwn(schemas, method) || !schemaMatches(schemas[method], value)) throw Object.assign(new Error('本地响应信封不符合契约'), { code: 'PROTOCOL_ERROR' })
+}
+
+export function validateMessage(kind: keyof ProtocolMessages, value: unknown): void {
+  if (!schemaMatches(requestDocument['x-messages'][kind], value)) throw Object.assign(new Error('本地进程消息不符合契约'), { code: 'PROTOCOL_ERROR' })
+}

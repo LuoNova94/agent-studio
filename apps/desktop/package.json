@@ -1,0 +1,34 @@
+{
+  "name": "agent-studio-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist-main/main.cjs",
+  "scripts": {
+    "build": "node scripts/generate-requests.cjs --check && vue-tsc --noEmit && tsc -p electron/tsconfig.json && vite build",
+    "generate:requests": "node scripts/generate-requests.cjs",
+    "start": "npm run build && electron .",
+    "launch": "electron .",
+    "package:windows": "py -3.11 -B ../../scripts/package_windows.py --archive",
+    "test:backend": "node scripts/generate-requests.cjs --check && tsc -p electron/tsconfig.json && node --test tests/backend.test.cjs tests/vault.test.cjs tests/chat-workers.test.cjs tests/run-workers.test.cjs tests/delivery-workers.test.cjs tests/evaluation-workers.test.cjs tests/request-contracts.test.cjs tests/protocol.test.cjs",
+    "test:vault:os": "tsc -p electron/tsconfig.json && node tests/production-vault-run.cjs",
+    "test:chat:live": "tsc -p electron/tsconfig.json && electron tests/chat-live.cjs",
+    "test:run:live": "tsc -p electron/tsconfig.json && electron tests/run-live.cjs",
+    "test:boundaries": "tsc -p electron/tsconfig.json && electron tests/boundaries-main.cjs",
+    "test:discussions": "node scripts/generate-requests.cjs --check && tsc -p electron/tsconfig.json && node --test tests/decision-review.test.cjs && node tests/discussions-run.cjs",
+    "test:queue": "node scripts/generate-requests.cjs --check && tsc -p electron/tsconfig.json && node --test tests/queue-panel.test.cjs && node tests/queue-run.cjs",
+    "test:learning": "node scripts/generate-requests.cjs --check && tsc -p electron/tsconfig.json && node --test tests/learning-panel.test.cjs && node tests/learning-run.cjs",
+    "test:permissions": "node scripts/generate-requests.cjs --check && tsc -p electron/tsconfig.json && node tests/permissions-run.cjs"
+  },
+  "dependencies": {
+    "vue": "3.5.45"
+  },
+  "devDependencies": {
+    "@types/node": "^22.17.0",
+    "@vitejs/plugin-vue": "6.0.10",
+    "electron": "45.2.3",
+    "typescript": "5.9.3",
+    "vite": "8.3.7",
+    "vue-tsc": "3.3.14"
+  }
+}

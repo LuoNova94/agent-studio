@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+!.env.example
+work/
+*.egg-info/
+dist/
+build/
+.DS_Store
+._*
+node_modules/
+apps/desktop/dist-main/
+apps/desktop/dist-renderer/

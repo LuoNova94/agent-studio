@@ -1,0 +1,12 @@
+:root {
+  --paper: oklch(96.3% .012 88);
+  --surface: oklch(98% .008 87);
+  --wash: oklch(92.6% .016 88);
+  --ink: oklch(28% .018 116);
+  --muted: oklch(48% .018 107);
+  --line: oklch(86% .018 99);
+  --line-strong: oklch(78% .022 105);
+  --green: oklch(39% .055 150);
+  --forest: oklch(29% .028 148);
+  --sidebar-ink: oklch(94% .016 97);
+}
